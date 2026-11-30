@@ -34,6 +34,7 @@ class MyCourseController extends Controller
             $query = OrgCourse::whereIn('id', $enrolledCourseIds)
                 ->where('status', 'published') 
                 ->where('is_active', true)
+                ->ofType($request->get('type'))
                 ->withCount('modules') 
                 ->orderBy('created_at', 'desc');
 
@@ -64,6 +65,7 @@ class MyCourseController extends Controller
                     'uid' => $course->uid,
                     'title' => $course->title,
                     'slug' => $course->slug,
+                    'type' => $course->type,
                     'description' => $course->description,
                     'cover_url' => $course->cover_url,
                     'modules_count' => $course->modules_count,
@@ -131,6 +133,7 @@ class MyCourseController extends Controller
             $courseData = [
                 'uid' => $course->uid,
                 'title' => $course->title,
+                'type' => $course->type,
                 'description' => $course->description,
                 'cover_url' => $course->cover_url,
                 'preview_url' => $course->preview_url, 

@@ -637,6 +637,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('/{courseUid}/lessons/{lessonUid}/toggle-completion', [\App\Http\Controllers\Api\Academy\MyCourseController::class, 'toggleLessonCompletion']);
             });
 
+            //  Chatbot de la app (máx. 6 mensajes por minuto; el límite diario vive en el controlador)
+            Route::post('/chatbot/ask', [\App\Http\Controllers\Api\Academy\AcademyChatbotController::class, 'ask'])
+                ->middleware('throttle:6,1');
+
         });
 
         // ========================================================================

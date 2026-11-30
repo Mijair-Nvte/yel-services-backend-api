@@ -41,6 +41,11 @@ return [
         'token' => env('GHL_API_TOKEN'),
         'location_id' => env('GHL_LOCATION_ID'),
     ],
+    'openai' => [
+        // Modelo del chatbot de la app móvil (Créalo)
+        'academy_chatbot_model' => env('ACADEMY_CHATBOT_MODEL', 'gpt-4o-mini'),
+    ],
+
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),

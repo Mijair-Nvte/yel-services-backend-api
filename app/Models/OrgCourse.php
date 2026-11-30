@@ -15,12 +15,23 @@ class OrgCourse extends Model
 
     protected $table = 'org_courses';
 
+    /**
+     * Tipos de curso. Una "clase" es un curso normal que se muestra en la sección Clases
+     * (grabaciones de sesiones en vivo). Misma estructura: módulos, lecciones, inscripción.
+     */
+    public const TYPE_COURSE = 'course';
+
+    public const TYPE_CLASS = 'class';
+
+    public const TYPES = [self::TYPE_COURSE, self::TYPE_CLASS];
+
     protected $fillable = [
         'uid',
         'org_company_id',
         'created_by',
         'title',
         'slug',
+        'type',
         'description',
         'cover_image_url',
         'preview_video_url',
@@ -40,6 +51,18 @@ class OrgCourse extends Model
     ];
 
     protected $appends = ['cover_url', 'preview_url'];
+
+    /**
+     * Filtra por tipo (course | class). Si el tipo viene vacío o no es válido, no filtra.
+     */
+    public function scopeOfType($query, mixed $type)
+    {
+        if (is_string($type) && in_array($type, self::TYPES, true)) {
+            $query->where('type', $type);
+        }
+
+        return $query;
+    }
 
     /**
      * Relación con la compañía (Tenant) a la que pertenece el curso.

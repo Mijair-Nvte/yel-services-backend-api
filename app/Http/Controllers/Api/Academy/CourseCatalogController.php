@@ -8,6 +8,7 @@ use App\Models\OrgCompany;
 use App\Models\OrgCourse;
 use App\Models\OrgCourseEnrollment;
 use App\Services\Academy\CourseEnrollmentService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 
@@ -16,7 +17,7 @@ class CourseCatalogController extends Controller
     /**
      * Lista todos los cursos publicados de la compañía.
      */
-    public function index($companyUid)
+    public function index(Request $request, $companyUid)
     {
         $company = OrgCompany::where('uid', $companyUid)->firstOrFail();
 
@@ -25,6 +26,7 @@ class CourseCatalogController extends Controller
         $courses = OrgCourse::where('org_company_id', $company->id)
             ->where('status', 'published')
             ->where('is_active', true)
+            ->ofType($request->query('type'))
             ->withCount('modules')
             ->get()
             ->map(function ($course) use ($user) {
@@ -37,6 +39,7 @@ class CourseCatalogController extends Controller
                     'uid' => $course->uid,
                     'title' => $course->title,
                     'slug' => $course->slug,
+                    'type' => $course->type,
                     'description' => $course->description,
                     'cover_url' => $course->cover_url,
                     'is_free' => (bool) $course->is_free,
@@ -95,6 +98,7 @@ class CourseCatalogController extends Controller
         $courseData = [
             'uid' => $course->uid,
             'title' => $course->title,
+            'type' => $course->type,
             'description' => $course->description,
             'cover_url' => $course->cover_url,
             'preview_url' => $course->preview_url,

@@ -33,6 +33,7 @@ class OrgCourseController extends Controller
             $search = $request->get('search');
 
             $query = OrgCourse::where('org_company_id', $company->id)
+                ->ofType($request->get('type'))
                 ->orderBy('created_at', 'desc');
 
             if ($search) {
@@ -188,6 +189,7 @@ class OrgCourseController extends Controller
             $request->validate([
                 'title' => 'required|string|max:255',
                 'slug' => 'required|string|max:255',
+                'type' => 'sometimes|in:'.implode(',', OrgCourse::TYPES),
                 'description' => 'nullable|string',
                 'status' => 'required|in:draft,published,archived',
                 'is_active' => 'boolean',
@@ -213,6 +215,7 @@ class OrgCourseController extends Controller
                 'created_by' => auth()->id(),
                 'title' => $request->title,
                 'slug' => $request->slug,
+                'type' => $request->type ?? OrgCourse::TYPE_COURSE,
                 'description' => $request->description,
                 'status' => $request->status,
                 'is_active' => $request->is_active ?? true,
@@ -254,6 +257,7 @@ class OrgCourseController extends Controller
             $request->validate([
                 'title' => 'sometimes|required|string|max:255',
                 'slug' => 'sometimes|required|string|max:255',
+                'type' => 'sometimes|in:'.implode(',', OrgCourse::TYPES),
                 'description' => 'nullable|string',
                 'status' => 'sometimes|required|in:draft,published,archived',
                 'is_active' => 'boolean',
