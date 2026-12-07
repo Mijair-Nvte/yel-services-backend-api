@@ -46,6 +46,17 @@ return [
         'academy_chatbot_model' => env('ACADEMY_CHATBOT_MODEL', 'gpt-4o-mini'),
     ],
 
+    'revenuecat' => [
+        // Secret key (sk_...) de RevenueCat → API Keys. NUNCA va en la app.
+        'secret_key' => env('REVENUECAT_SECRET_KEY'),
+    ],
+
+    // Cuenta demo para revisión de App Store / Google Play (OTP fijo, sin correo)
+    'app_review' => [
+        'email' => env('APP_REVIEW_EMAIL'),
+        'otp' => env('APP_REVIEW_OTP'),
+    ],
+
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),

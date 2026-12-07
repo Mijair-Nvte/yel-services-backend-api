@@ -3,8 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\OrgCustomer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AccountController extends Controller
 {
@@ -84,19 +89,58 @@ class AccountController extends Controller
     }
 
     /**
-     * ❌ Eliminar cuenta de usuario (Soft Delete)
+     * ❌ Eliminar cuenta (Apple 5.1.1(v) / Google Play)
+     *
+     * Borra los datos personales (anonimiza) y hace soft delete.
+     * Las inscripciones y ventas se conservan sin datos personales (estadísticas/contabilidad).
+     * Las compras siguen en el Apple ID / cuenta de Google: si vuelve a registrarse,
+     * puede recuperarlas con "Restaurar compras".
      */
     public function destroy(Request $request)
     {
         $user = Auth::user();
+        $userId = $user->id;
+        $avatarPath = optional($user->profile)->avatar;
 
-        // 1. Revocar todos los tokens de Sanctum (Cierra la sesión en todos los dispositivos)
-        $user->tokens()->delete();
+        DB::transaction(function () use ($user) {
+            // 1. Cerrar sesión en todos los dispositivos
+            $user->tokens()->delete();
 
-        // 2. Ejecutar el borrado (Hará un Soft Delete gracias a tu columna deleted_at)
-        $user->delete();
+            // 2. Borrar datos personales del perfil
+            if ($user->profile) {
+                $user->profile->forceFill([
+                    'first_name' => null,
+                    'last_name' => null,
+                    'phone' => null,
+                    'country' => null,
+                    'state' => null,
+                    'city' => null,
+                    'avatar' => null,
+                ])->save();
+            }
 
-        // 3. Responder al frontend para que lo redirija al Login
+            // 3. Desvincular del CRM (el lead se queda en el CRM de la empresa, sin cuenta)
+            OrgCustomer::where('user_id', $user->id)->update(['user_id' => null]);
+
+            // 4. Anonimizar la cuenta (libera el email para que pueda volver a registrarse)
+            $user->forceFill([
+                'name' => 'Usuario eliminado',
+                'email' => 'deleted_'.$user->id.'_'.now()->timestamp.'@deleted.local',
+                'password' => Str::random(64),
+                'remember_token' => null,
+            ])->save();
+
+            // 5. Soft delete
+            $user->delete();
+        });
+
+        // Fuera de la transacción: borrar archivo del avatar
+        if ($avatarPath) {
+            Storage::disk('public')->delete($avatarPath);
+        }
+
+        Log::info('Cuenta eliminada por el usuario', ['user_id' => $userId]);
+
         return response()->json([
             'success' => true,
             'message' => 'Tu cuenta y todos tus datos han sido eliminados correctamente.',

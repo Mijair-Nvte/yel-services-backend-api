@@ -44,7 +44,7 @@ class AcademyChatbotController extends Controller
         RateLimiter::hit($dailyKey, (int) now()->diffInSeconds(now()->endOfDay()) + 1);
 
         try {
-            $reply = $chatbot->reply($company, $validated['messages']);
+            $reply = $chatbot->reply($company, $validated['messages'], $user->name);
 
             return response()->json([
                 'success' => true,

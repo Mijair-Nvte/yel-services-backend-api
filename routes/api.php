@@ -641,6 +641,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/chatbot/ask', [\App\Http\Controllers\Api\Academy\AcademyChatbotController::class, 'ask'])
                 ->middleware('throttle:6,1');
 
+            // 🧾 Sincroniza compras de RevenueCat (después de pagar y en "Restaurar compras")
+            Route::post('/purchases/sync', [\App\Http\Controllers\Api\Academy\PurchaseSyncController::class, 'sync'])
+                ->middleware('throttle:10,1');
+
         });
 
         // ========================================================================
