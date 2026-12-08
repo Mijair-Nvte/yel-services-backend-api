@@ -46,6 +46,12 @@ return [
         'academy_chatbot_model' => env('ACADEMY_CHATBOT_MODEL', 'gpt-4o-mini'),
     ],
 
+    'ffprobe' => [
+        // Ruta de ffprobe (FFmpeg). En el VPS suele bastar "ffprobe"; en Windows, la ruta al .exe
+        'path' => env('FFPROBE_PATH', 'ffprobe'),
+        'timeout' => (int) env('FFPROBE_TIMEOUT', 120),
+    ],
+
     'revenuecat' => [
         // Secret key (sk_...) de RevenueCat → API Keys. NUNCA va en la app.
         'secret_key' => env('REVENUECAT_SECRET_KEY'),

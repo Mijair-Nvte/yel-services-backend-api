@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\Academy\SyncLessonDurationJob;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,22 @@ class OrgCourseLesson extends Model
     ];
 
     protected $appends = ['video_url'];
+
+    /**
+     * Al crear una lección con video, o al cambiar su video, calculamos su duración en segundo plano.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (OrgCourseLesson $lesson) {
+            if (empty($lesson->video_path)) {
+                return;
+            }
+
+            if ($lesson->wasRecentlyCreated || $lesson->wasChanged('video_path')) {
+                SyncLessonDurationJob::dispatch($lesson->id)->afterCommit();
+            }
+        });
+    }
 
     /**
      * Relación con el módulo al que pertenece esta lección.
