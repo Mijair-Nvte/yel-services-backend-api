@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\SharePlatform;
 use App\Http\Controllers\Controller;
 use App\Models\Folder;
 use App\Models\OrgArea;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log; // <-- Agregué este import que faltaba en tu código
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class FolderController extends Controller
 {
@@ -205,9 +207,9 @@ class FolderController extends Controller
      */
     public function compartir(Request $request, string $uid, string $folderUid)
     {
-        // 1. Validar qué plataforma nos envían (ej: 'yel_pro', 'clientes', 'whatsapp')
+        // 1. Validar que la plataforma sea una de las oficiales (SharePlatform)
         $data = $request->validate([
-            'platform' => 'required|string|max:50',
+            'platform' => ['required', Rule::enum(SharePlatform::class)],
         ]);
 
         // 2. Validar que la compañía existe
@@ -251,5 +253,29 @@ class FolderController extends Controller
                 'message' => 'No se pudo procesar la acción de compartir.',
             ], 500);
         }
+    }
+
+    /**
+     * 🌐 Definir en qué plataformas se muestra la carpeta.
+     * Recibe la lista completa: lo que no venga en ella deja de estar compartido.
+     */
+    public function updatePlatforms(Request $request, string $uid, string $folderUid)
+    {
+        $data = $request->validate([
+            'platforms' => ['present', 'array'],
+            'platforms.*' => ['distinct', Rule::enum(SharePlatform::class)],
+        ]);
+
+        $company = OrgCompany::where('uid', $uid)->firstOrFail();
+
+        $folder = Folder::where('uid', $folderUid)
+            ->where('org_company_id', $company->id)
+            ->firstOrFail();
+
+        $folder->update([
+            'shared_platforms' => array_values($data['platforms']),
+        ]);
+
+        return response()->json($folder);
     }
 }

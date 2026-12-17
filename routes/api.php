@@ -412,6 +412,7 @@ Route::prefix('v1')->group(function () {
                     Route::put('/folders/{folder}', [FolderController::class, 'update']);
                     Route::delete('/folders/{folder}', [FolderController::class, 'destroy']);
                     Route::post('/folders/{folderUid}/compartir', [FolderController::class, 'compartir']);
+                    Route::put('/folders/{folderUid}/platforms', [FolderController::class, 'updatePlatforms']);
 
                     Route::post('/documents', [DocumentController::class, 'store']);
                     Route::delete('/documents/{documentUid}', [DocumentController::class, 'destroy']);
@@ -635,6 +636,13 @@ Route::prefix('v1')->group(function () {
                 // Detalle completo del curso (Reproductor)
                 Route::get('/{courseUid}', [\App\Http\Controllers\Api\Academy\MyCourseController::class, 'show']);
                 Route::post('/{courseUid}/lessons/{lessonUid}/toggle-completion', [\App\Http\Controllers\Api\Academy\MyCourseController::class, 'toggleLessonCompletion']);
+            });
+
+            // 📂 Recursos compartidos con Créalo (solo lectura)
+            Route::prefix('resources')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Api\Academy\AcademyResourceController::class, 'index']);
+                Route::get('/folders/{folderUid}', [\App\Http\Controllers\Api\Academy\AcademyResourceController::class, 'show']);
+                Route::get('/documents/{documentUid}/link', [\App\Http\Controllers\Api\Academy\AcademyResourceController::class, 'link']);
             });
 
             //  Chatbot de la app (máx. 6 mensajes por minuto; el límite diario vive en el controlador)

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SharePlatform;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -35,6 +36,20 @@ class Folder extends Model
         return $query->whereJsonContains('shared_platforms', $platform);
     }
     
+    /**
+     * La carpeta se ve en una plataforma si está compartida ella o alguna carpeta que la contiene.
+     */
+    public function isVisibleOn(SharePlatform $platform): bool
+    {
+        for ($folder = $this; $folder; $folder = $folder->parent) {
+            if (in_array($platform->value, $folder->shared_platforms ?? [], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // 🔗 Polimórfico
     public function folderable()
     {
