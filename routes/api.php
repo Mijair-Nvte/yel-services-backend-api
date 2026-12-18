@@ -192,6 +192,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reporting/sales', [\App\Http\Controllers\Api\ReportingController::class, 'sales'])->middleware('can:view_dashboard');
             Route::get('/reporting/loans', [\App\Http\Controllers\Api\ReportingController::class, 'loans'])->middleware('can:view_dashboard');
             Route::get('/reporting/insurance', [\App\Http\Controllers\Api\ReportingController::class, 'insurance'])->middleware('can:view_dashboard');
+            Route::get('/reporting/registrations', [\App\Http\Controllers\Api\ReportingController::class, 'registrations'])->middleware('can:view_dashboard');
             Route::get('/reporting/ai-insights', [\App\Http\Controllers\Api\ReportingController::class, 'generateAiInsights'])->middleware('can:view_dashboard');
 
             // 📖 Directorio Público (Solo requiere estar en la compañía) se usara para consultas directa a usuario

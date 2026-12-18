@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\OrgCompany;
 use App\Models\OrgCustomer;
+use App\Services\Reporting\RegistrationReportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -506,6 +507,31 @@ class ReportingController extends Controller
             'pipelinePie' => $pipelinePie,
             'insuranceTypesChart' => $insuranceTypesData,
         ];
+    }
+
+    /** Personas que crearon su cuenta en el periodo, por plataforma. */
+    public function registrations(Request $request, string $uid, RegistrationReportService $report)
+    {
+        $request->validate([
+            'start' => ['required', 'date_format:Y-m-d', 'after_or_equal:2020-01-01'],
+            'end' => ['required', 'date_format:Y-m-d', 'after_or_equal:start', 'before:2100-01-01'],
+            'compare_start' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2020-01-01'],
+            'compare_end' => ['nullable', 'required_with:compare_start', 'date_format:Y-m-d', 'after_or_equal:compare_start', 'before:2100-01-01'],
+        ]);
+
+        $company = OrgCompany::where('uid', $uid)->firstOrFail();
+        $period = fn (string $start, string $end) => $report->forPeriod(
+            $company,
+            Carbon::parse($start)->startOfDay(),
+            Carbon::parse($end)->endOfDay(),
+        );
+
+        return response()->json([
+            'primary' => $period($request->query('start'), $request->query('end')),
+            'comparison' => $request->filled('compare_start')
+                ? $period($request->query('compare_start'), $request->query('compare_end'))
+                : null,
+        ]);
     }
 
     /**
