@@ -200,6 +200,47 @@ Route::prefix('v1')->group(function () {
             // Metodo para ver las posiciones
             Route::get('/positions', [OrgPositionController::class, 'index']);
 
+            // 👥 Comunidad (administración)
+            Route::prefix('community')->group(function () {
+                Route::middleware('can:view_community')->group(function () {
+                    Route::get('/groups', [\App\Http\Controllers\Api\Community\Admin\AdminGroupController::class, 'index']);
+                    Route::get('/groups/{groupUid}', [\App\Http\Controllers\Api\Community\Admin\AdminGroupController::class, 'show']);
+                    Route::get('/groups/{groupUid}/members', [\App\Http\Controllers\Api\Community\Admin\AdminMemberController::class, 'index']);
+                    Route::get('/groups/{groupUid}/posts', [\App\Http\Controllers\Api\Community\Admin\AdminPostController::class, 'index']);
+                    Route::get('/posts/{postUid}/comments', [\App\Http\Controllers\Api\Community\Admin\AdminPostController::class, 'comments']);
+                    Route::get('/groups/{groupUid}/reports', [\App\Http\Controllers\Api\Community\Admin\AdminReportController::class, 'index']);
+                });
+
+                Route::middleware('can:manage_community')->group(function () {
+                    Route::controller(\App\Http\Controllers\Api\Community\Admin\AdminGroupController::class)->group(function () {
+                        Route::post('/groups', 'store');
+                        Route::put('/groups/{groupUid}', 'update');
+                        Route::delete('/groups/{groupUid}', 'destroy');
+                        Route::post('/groups/{groupUid}/media', 'presign');
+                        Route::put('/groups/{groupUid}/cover', 'cover');
+                    });
+
+                    Route::controller(\App\Http\Controllers\Api\Community\Admin\AdminMemberController::class)->group(function () {
+                        Route::post('/groups/{groupUid}/members', 'store');
+                        Route::put('/groups/{groupUid}/members/{memberId}', 'update')->whereNumber('memberId');
+                        Route::post('/groups/{groupUid}/members/{memberId}/{action}', 'action')
+                            ->whereNumber('memberId')
+                            ->whereIn('action', ['approve', 'reject', 'remove', 'ban', 'unban']);
+                    });
+
+                    Route::post('/groups/{groupUid}/reports/{reportId}/dismiss', [\App\Http\Controllers\Api\Community\Admin\AdminReportController::class, 'dismiss'])->whereNumber('reportId');
+
+                    Route::controller(\App\Http\Controllers\Api\Community\Admin\AdminPostController::class)->group(function () {
+                        Route::post('/groups/{groupUid}/posts', 'store');
+                        Route::put('/posts/{postUid}', 'update');
+                        Route::delete('/posts/{postUid}', 'destroy');
+                        Route::post('/posts/{postUid}/comments', 'storeComment');
+                        Route::put('/comments/{commentUid}', 'updateComment');
+                        Route::delete('/comments/{commentUid}', 'destroyComment');
+                    });
+                });
+            });
+
             // 👁️ Ver Usuarios (Settings)
             Route::middleware('can:view_users')->group(function () {
                 Route::get('/users', [OrgCompanyUserController::class, 'index']);
@@ -643,6 +684,42 @@ Route::prefix('v1')->group(function () {
                 Route::get('/', [\App\Http\Controllers\Api\Academy\AcademyResourceController::class, 'index']);
                 Route::get('/folders/{folderUid}', [\App\Http\Controllers\Api\Academy\AcademyResourceController::class, 'show']);
                 Route::get('/documents/{documentUid}/link', [\App\Http\Controllers\Api\Academy\AcademyResourceController::class, 'link']);
+            });
+
+            // 👥 Comunidad (basta con tener cuenta en la empresa)
+            Route::prefix('community')->middleware(\App\Http\Middleware\EnsureCommunityAccess::class)->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Community\GroupController::class)->group(function () {
+                    Route::get('/groups', 'index');
+                    Route::get('/groups/{groupUid}', 'show');
+                    Route::post('/groups/{groupUid}/join', 'join')->middleware('throttle:10,1,community-join');
+                    Route::post('/groups/{groupUid}/leave', 'leave');
+                    Route::post('/groups/{groupUid}/read', 'read');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Community\PostController::class)->group(function () {
+                    Route::get('/groups/{groupUid}/posts', 'index');
+                    Route::post('/groups/{groupUid}/posts', 'store')->middleware('throttle:10,1,community-post');
+                    Route::post('/groups/{groupUid}/media', 'presign')->middleware('throttle:40,1,community-media');
+                    Route::get('/posts/{postUid}', 'show');
+                    Route::delete('/posts/{postUid}', 'destroy');
+                    Route::put('/posts/{postUid}/like', 'like')->middleware('throttle:60,1,community-like');
+                    Route::delete('/posts/{postUid}/like', 'unlike')->middleware('throttle:60,1,community-like');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Community\SafetyController::class)->group(function () {
+                    Route::post('/{type}/{contentUid}/report', 'report')->whereIn('type', ['posts', 'comments'])->middleware('throttle:10,1,community-report');
+                    Route::post('/{type}/{contentUid}/block-author', 'block')->whereIn('type', ['posts', 'comments']);
+                    Route::get('/blocks', 'blocks');
+                    Route::delete('/blocks/{blockId}', 'unblock')->whereNumber('blockId');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Community\CommentController::class)->group(function () {
+                    Route::get('/posts/{postUid}/comments', 'index');
+                    Route::post('/posts/{postUid}/comments', 'store')->middleware('throttle:20,1,community-comment');
+                    Route::delete('/comments/{commentUid}', 'destroy');
+                    Route::put('/comments/{commentUid}/like', 'like')->middleware('throttle:60,1,community-like');
+                    Route::delete('/comments/{commentUid}/like', 'unlike')->middleware('throttle:60,1,community-like');
+                });
             });
 
             //  Chatbot de la app (máx. 6 mensajes por minuto; el límite diario vive en el controlador)

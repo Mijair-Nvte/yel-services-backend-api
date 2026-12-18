@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrgCustomer;
+use App\Services\Community\CommunityMembershipService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +122,9 @@ class AccountController extends Controller
 
             // 3. Desvincular del CRM (el lead se queda en el CRM de la empresa, sin cuenta)
             OrgCustomer::where('user_id', $user->id)->update(['user_id' => null]);
+
+            // Salir de los grupos de Comunidad (sus comentarios quedan como "Usuario eliminado")
+            app(CommunityMembershipService::class)->leaveAll($user);
 
             // 4. Anonimizar la cuenta (libera el email para que pueda volver a registrarse)
             $user->forceFill([

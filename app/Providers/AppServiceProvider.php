@@ -2,12 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\CommunityComment;
+use App\Models\CommunityGroup;
+use App\Models\CommunityPost;
 use App\Models\Document;
 use App\Models\OrgCompanyNotice;
 use App\Models\OrgEvent;
 use App\Observers\DocumentObserver;
 use App\Observers\OrgCompanyNoticeObserver;
 use App\Observers\OrgEventObserver;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -53,6 +57,13 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         });
+
+        // Nombres cortos para las relaciones polimórficas nuevas (las existentes siguen guardando la clase)
+        Relation::morphMap([
+            'community_group' => CommunityGroup::class,
+            'community_post' => CommunityPost::class,
+            'community_comment' => CommunityComment::class,
+        ]);
 
         OrgEvent::observe(OrgEventObserver::class);
         Document::observe(DocumentObserver::class);
