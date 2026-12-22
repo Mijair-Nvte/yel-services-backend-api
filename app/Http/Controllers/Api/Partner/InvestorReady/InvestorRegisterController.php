@@ -70,7 +70,7 @@ class InvestorRegisterController extends Controller
               $this->partnerService->joinProgram($user, $company);
 
                 // 4. Generar OTP de 6 dígitos
-                $otp = sprintf("%06d", mt_rand(1, 999999));
+                $otp = sprintf("%06d", random_int(1, 999999));
                 
                 // Guardar en Cache por 15 minutos (Altamente escalable)
                 Cache::put('register_otp_' . $user->id, $otp, now()->addMinutes(15));

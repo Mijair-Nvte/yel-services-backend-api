@@ -17,12 +17,15 @@ class OrgSale extends Model
         'org_customer_id',
         'source_type',
         'source_id',
+        'stripe_payment_intent_id',
         
         'customer_origin',
+        'customer_state',
         'product_name',
         'org_service_id',
         'total_amount',
         'payment_status',
+        'paid_at',
         'seller_id',
        'referral_code',
         'commission_amount',
@@ -35,6 +38,7 @@ class OrgSale extends Model
     ];
 
     protected $casts = [
+        'paid_at' => 'datetime',
         'seller_payout_date' => 'date',
         'processor_payout_date' => 'date',
         'total_amount' => 'decimal:2',

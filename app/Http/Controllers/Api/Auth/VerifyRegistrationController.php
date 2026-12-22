@@ -6,14 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Mail\WelcomeAffiliateMail;
 use App\Models\OrgCompany;
 use App\Models\User;
+use App\Services\Auth\OtpGuard;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Auth\Events\Verified;
 
 class VerifyRegistrationController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, OtpGuard $otpGuard)
     {
         $request->validate([
             'user_id' => ['required', 'exists:users,id'],
@@ -23,10 +23,9 @@ class VerifyRegistrationController extends Controller
         ]);
 
         $user = User::findOrFail($request->user_id);
-        $cacheKey = 'register_otp_'.$user->id;
-        $cachedOtp = Cache::get($cacheKey);
 
-        if (! $cachedOtp || $cachedOtp !== $request->otp) {
+        // Si el código es correcto queda eliminado
+        if (! $otpGuard->verify(OtpGuard::REGISTER, $user->id, $request->otp)) {
             return response()->json([
                 'message' => 'El código de verificación es inválido o ha expirado.',
             ], 400);
@@ -36,9 +35,6 @@ class VerifyRegistrationController extends Controller
         if ($user->markEmailAsVerified()) {
             event(new Verified($user)); 
         }
-
-        // 2. Eliminar el OTP de la caché por seguridad
-        Cache::forget($cacheKey);
 
         // 3. Generar el Token de sesión final (¡Auto-login!)
         $token = $user->createToken('auth_token')->plainTextToken;

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Auth\MeController as AuthMeController;
 use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\Auth\ResetPasswordController;
 use App\Http\Controllers\Api\Auth\VerifyOtpController;
+use App\Http\Controllers\Api\Auth\VerifyResetCodeController;
 use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DashboardController;
@@ -86,11 +87,15 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/verify-registration', App\Http\Controllers\Api\Auth\VerifyRegistrationController::class);
 
     Route::post('/forgot-password', ForgotPasswordController::class);
+    Route::post('/forgot-password/verify', VerifyResetCodeController::class);
     Route::post('/reset-password', ResetPasswordController::class);
 
     // ruta de la tienda donde se mostraran los servicios
     Route::get('/public/org-companies/{uid}/services', [PublicOrgServiceController::class, 'index']);
     Route::get('/public/org-companies/{uid}/validate-referral/{code}', [PublicOrgServiceController::class, 'validateReferral']);
+
+    // 🛍️ Tienda (yel-market)
+    Route::prefix('marketplace/{companyUid}')->group(base_path('routes/api/marketplace.php'));
 
     Route::get('/realtor/auto-complete', [\App\Http\Controllers\Api\Partner\InvestorReady\ExternalPropertyController::class, 'autoComplete']);
 

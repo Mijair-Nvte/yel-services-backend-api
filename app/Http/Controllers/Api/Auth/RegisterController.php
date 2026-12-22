@@ -22,8 +22,8 @@ class RegisterController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'source' => ['required', 'in:dashboard,yel_mobile,yel_pro,yel_investor,yel_courses'],
-            'company_uid' => ['nullable', 'string', 'required_if:source,yel_mobile,yel_courses'],
+            'source' => ['required', 'in:dashboard,yel_mobile,yel_pro,yel_investor,yel_courses,marketplace'],
+            'company_uid' => ['nullable', 'string', 'required_if:source,yel_mobile,yel_courses,marketplace'],
         ]);
 
         DB::beginTransaction();
@@ -50,6 +50,7 @@ class RegisterController extends Controller
             switch ($request->source) {
                 case 'yel_mobile':
                 case 'yel_courses':
+                case 'marketplace':
                     // Alumnos / clientes: solo ficha en el CRM.
                     // Sin org_company_users ni roles: su acceso lo definen sus inscripciones.
                     $this->linkCustomerToCompany($user, $firstName, $lastName, $request->company_uid);
@@ -61,7 +62,7 @@ class RegisterController extends Controller
             }
 
             // Generamos el OTP de 6 dígitos
-            $otp = sprintf('%06d', mt_rand(1, 999999));
+            $otp = sprintf('%06d', random_int(1, 999999));
             Cache::put('register_otp_'.$user->id, $otp, now()->addMinutes(15));
             Mail::to($user->email)->send(new VerifyRegistrationOtpMail($otp, $user->name));
 

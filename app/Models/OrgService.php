@@ -62,11 +62,33 @@ class OrgService extends Model
     }
 
     /**
+     * Estados donde NO se ofrece. La columna se llama `available_states`,
+     * pero el panel guarda ahí los estados excluidos.
+     */
+    public function getUnavailableStatesAttribute(): array
+    {
+        return $this->availability_type === 'restricted' ? ($this->available_states ?? []) : [];
+    }
+
+    public function isAvailableIn(string $state): bool
+    {
+        return ! in_array($state, $this->unavailable_states, true);
+    }
+
+    /**
      * Relación con la compañía
      */
     public function company()
     {
         return $this->belongsTo(OrgCompany::class, 'org_company_id');
+    }
+
+    /**
+     * Categoría con la que se muestra en la tienda
+     */
+    public function category()
+    {
+        return $this->belongsTo(OrgServiceCategory::class, 'org_service_category_id');
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\OtpGuard;
 use App\Mail\VerifyRegistrationOtpMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 
 class RequestVerificationController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, OtpGuard $otpGuard)
     {
         $request->validate(['email' => 'required|email']);
         $user = User::where('email', $request->email)->first();
@@ -24,8 +25,10 @@ class RequestVerificationController extends Controller
             return response()->json(['message' => 'El correo ya está verificado.'], 400);
         }
 
+        $otpGuard->authorizeSend(OtpGuard::REGISTER, $user->id);
+
         // Reutilizamos tu lógica de OTP de registro
-        $otp = sprintf("%06d", mt_rand(1, 999999));
+        $otp = sprintf("%06d", random_int(1, 999999));
         Cache::put('register_otp_' . $user->id, $otp, now()->addMinutes(15));
         Mail::to($user->email)->send(new VerifyRegistrationOtpMail($otp, $user->name));
 

@@ -177,7 +177,7 @@ class SaleProcessingService
     /**
      * Genera la instancia operativa de la orden heredando los responsables del catálogo
      */
-    private function createServiceOrder(OrgSale $sale, OrgService $service, int $customerId, int $companyId): void
+    public function createServiceOrder(OrgSale $sale, OrgService $service, int $customerId, int $companyId): void
     {
         // Creamos la orden instanciando los datos actuales de la plantilla
         $order = OrgServiceOrder::create([
@@ -239,7 +239,7 @@ class SaleProcessingService
     /**
      * Prepara y envía los datos al webhook despachador de GoHighLevel
      */
-    private function dispatchToGHL(OrgSale $sale, OrgService $service, string $customerName, ?string $customerEmail, ?string $customerPhone): void
+    public function dispatchToGHL(OrgSale $sale, OrgService $service, string $customerName, ?string $customerEmail, ?string $customerPhone): void
     {
         // 1. Separar nombre y apellido si es necesario
         $nameParts = explode(' ', trim($customerName), 2);

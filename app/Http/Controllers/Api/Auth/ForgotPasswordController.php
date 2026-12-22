@@ -5,19 +5,22 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Mail\OtpPasswordResetMail;
 use App\Models\User;
+use App\Services\Auth\OtpGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 class ForgotPasswordController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, OtpGuard $otpGuard)
     {
         $request->validate([
             'email' => ['required', 'email'],
         ]);
 
         $user = User::where('email', $request->email)->first();
+
+        $otpGuard->authorizeSend(OtpGuard::PASSWORD_RESET, $user->id ?? $request->email);
 
         // Candado de seguridad: Respondemos con éxito incluso si el correo no existe
         // para evitar ataques de enumeración de usuarios (saber quién está registrado).

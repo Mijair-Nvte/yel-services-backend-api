@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Mail\OtpLoginMail;
 use App\Models\User;
+use App\Services\Auth\OtpGuard;
+use App\Services\Auth\PasswordGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, OtpGuard $otpGuard, PasswordGuard $passwordGuard)
     {
         $request->validate([
             'email' => ['required', 'email'],
@@ -25,7 +26,7 @@ class LoginController extends Controller
         $user = User::where('email', $request->email)->first();
 
         // 1. Validamos las credenciales
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        if (! $passwordGuard->check($user, $request->email, $request->password)) {
             throw ValidationException::withMessages([
                 'email' => ['Credenciales incorrectas'],
             ]);
@@ -42,6 +43,8 @@ class LoginController extends Controller
 
         // Cuenta de revisión (App Store / Google Play): código fijo y sin correo
         $isReviewAccount = $this->isReviewAccount($user);
+
+        $otpGuard->authorizeSend(OtpGuard::LOGIN, $user->id);
 
         // Generamos un código OTP de 6 dígitos para LOGIN
         $otp = $isReviewAccount

@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Services\Academy\CourseEnrollmentService;
+use App\Services\Marketplace\StripeCheckout;
 use App\Services\SalesProcessing\SaleProcessingService;
 use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Events\WebhookReceived;
@@ -43,6 +44,9 @@ class StripeEventListener
                     // 💼 2. Es un servicio (o por defecto si no viene especificado)
                     Log::info('💼 Redirigiendo checkout a SaleProcessingService.');
                     $this->saleProcessingService->executeFromStripeCheckout($session);
+                } elseif ($purchaseType === StripeCheckout::PURCHASE_TYPE) {
+                    // 🛍️ 3. Es de la tienda: lo registra Marketplace\HandleMarketplacePayment
+                    return;
                 } else {
                     Log::warning('⚠️ Tipo de compra desconocido en metadata de Stripe: '.$purchaseType);
                 }

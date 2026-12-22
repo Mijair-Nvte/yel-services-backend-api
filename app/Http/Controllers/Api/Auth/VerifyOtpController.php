@@ -4,33 +4,27 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use App\Models\User;
 use App\Mail\LoginSuccessfulMail; 
+use App\Services\Auth\OtpGuard;
 
 class VerifyOtpController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, OtpGuard $otpGuard)
     {
         $request->validate([
             'user_id' => ['required', 'exists:users,id'],
             'otp' => ['required', 'numeric', 'digits:6'],
         ]);
 
-        $cacheKey = 'login_otp_' . $request->user_id;
-        $cachedOtp = Cache::get($cacheKey);
-
-        // Verificamos si el código existe y coincide
-        if (! $cachedOtp || (string) $cachedOtp !== (string) $request->otp) {
+        // Verificamos el código; si es correcto queda eliminado para que no se pueda reusar
+        if (! $otpGuard->verify(OtpGuard::LOGIN, (int) $request->user_id, (string) $request->otp)) {
             throw ValidationException::withMessages([
                 'otp' => ['El código es incorrecto o ha expirado.'],
             ]);
         }
-
-        // Si es correcto, eliminamos el OTP de la caché para que no se pueda reusar
-        Cache::forget($cacheKey);
 
         $user = User::find($request->user_id);
 
