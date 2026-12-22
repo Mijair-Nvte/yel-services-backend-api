@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\InsuranceStatusUpdatedMail;
 use App\Mail\LoanStatusUpdatedMail;
+use App\Models\OrgInsuranceApplication;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -19,11 +20,12 @@ class GhlStatusSyncService
 
             // Actualizamos el estatus
 
-            $entity->updateQuietly([
+            // Los seguros de la tienda sí avisan al modelo: ahí se guarda la fecha de cierre y la comisión.
+            $fromMarketplace = $entity instanceof OrgInsuranceApplication && $entity->isFromMarketplace();
 
-                'status' => $normalizedStatus,
-
-            ]);
+            $fromMarketplace
+                ? $entity->update(['status' => $normalizedStatus])
+                : $entity->updateQuietly(['status' => $normalizedStatus]);
 
             Log::info("GHL Sync Service [{$moduleName}]: Entidad {$entity->uid} actualizada a estatus {$normalizedStatus}");
 

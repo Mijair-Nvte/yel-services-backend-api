@@ -13,7 +13,7 @@ use App\Services\Marketplace\CatalogService;
  */
 class CatalogController extends Controller
 {
-    private const BEST_SELLERS_LIMIT = 5;
+    private const BEST_SELLERS_LIMIT = 8;
 
     public function __construct(private readonly CatalogService $catalog) {}
 

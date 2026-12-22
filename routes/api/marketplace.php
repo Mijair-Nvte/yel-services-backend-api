@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Marketplace\CatalogController;
 use App\Http\Controllers\Api\Marketplace\CheckoutController;
+use App\Http\Controllers\Api\Marketplace\Insurance\InsuranceController;
 use App\Http\Controllers\Api\Marketplace\OrderController;
 use App\Http\Controllers\Api\Marketplace\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -22,4 +23,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{orderUid}', [OrderController::class, 'show']);
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::put('/profile', [ProfileController::class, 'update']);
+
+    // Seguros propios y de personas referidas
+    Route::prefix('insurance')->controller(InsuranceController::class)->group(function () {
+        Route::get('/options', 'options');
+        Route::get('/summary', 'summary');
+        Route::get('/', 'index');
+        Route::post('/', 'store')->middleware('throttle:10,1,marketplace-insurance');
+        Route::get('/{applicationUid}', 'show');
+    });
 });

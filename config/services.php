@@ -39,6 +39,8 @@ return [
         'inbound_webhook_url' => env('GHL_INBOUND_WEBHOOK_URL'),
         'inbound_webhook_referrals_investor_url' => env('GHL_INBOUND_WEBHOOK_REFERRALS_INVESTOR_URL'),
         'token' => env('GHL_API_TOKEN'),
+        // GoHighLevel lo envía en el encabezado X-Webhook-Secret al cambiar un estatus.
+        'status_webhook_secret' => env('GHL_STATUS_WEBHOOK_SECRET'),
         'location_id' => env('GHL_LOCATION_ID'),
     ],
     'openai' => [

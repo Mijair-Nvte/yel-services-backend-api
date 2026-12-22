@@ -32,14 +32,18 @@ class InsuranceStatusUpdatedMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '🔄 Actualización de Estatus: Solicitud de Seguros',
+            subject: $this->application->isFromMarketplace()
+                ? 'Actualización de tu solicitud de seguro'
+                : '🔄 Actualización de Estatus: Solicitud de Seguros',
         );
     }
 
     public function content(): Content
     {
         return new Content(
-            view: 'emails.insurance.status_updated',
+            view: $this->application->isFromMarketplace()
+                ? 'emails.marketplace.insurance.status-updated'
+                : 'emails.insurance.status_updated',
         );
     }
 }

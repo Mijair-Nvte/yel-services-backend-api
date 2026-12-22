@@ -93,6 +93,14 @@ it('ordena los más pedidos por ventas pagadas del mes y completa con el histór
         ->toBe(['Del mes', 'Histórico', 'A sin pagar']);
 });
 
+it('entrega ocho servicios en los más pedidos', function () {
+    foreach (range(1, 10) as $number) {
+        publishService($this->company, "Servicio {$number}");
+    }
+
+    $this->getJson("{$this->url}/services/best-sellers")->assertOk()->assertJsonCount(8, 'data');
+});
+
 it('lista las categorías activas con su número de servicios publicados', function () {
     $marketing = OrgServiceCategory::create(['org_company_id' => $this->company->id, 'name' => 'Marketing', 'slug' => 'marketing', 'sort_order' => 2]);
     OrgServiceCategory::create(['org_company_id' => $this->company->id, 'name' => 'Seguros', 'slug' => 'seguros', 'sort_order' => 1]);

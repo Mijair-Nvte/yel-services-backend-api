@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Marketplace\Insurance\InsuranceCommission;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,16 @@ class OrgInsuranceApplication extends Model
 {
     use HasFactory, SoftDeletes,LogsActivity;
 
+    /** La solicitud es para quien la envía. */
+    public const PURPOSE_SELF = 'self';
+
+    /** La solicitud es para otra persona. */
+    public const PURPOSE_REFERRAL = 'referral';
+
+    public const PURPOSES = [self::PURPOSE_SELF, self::PURPOSE_REFERRAL];
+
+    public const SOURCE_MARKETPLACE = 'marketplace';
+
     /**
      * Los atributos que se pueden asignar de forma masiva.
      *
@@ -22,6 +33,8 @@ class OrgInsuranceApplication extends Model
         'uid',
         'org_company_id',
         'user_id',
+        'purpose',
+        'source',
         'org_customer_id',
         'assigned_to',
         'insurance_type',
@@ -36,6 +49,7 @@ class OrgInsuranceApplication extends Model
         'applicant_dob',
         'applicant_address',
         'applicant_state',
+        'applicant_consent_at',
         'metadata',
         'notes',
     ];
@@ -47,6 +61,7 @@ class OrgInsuranceApplication extends Model
      */
     protected $casts = [
         'applicant_dob' => 'date',
+        'applicant_consent_at' => 'datetime',
         'metadata' => 'array', 
         'commission_amount' => 'decimal:2',
         'seller_payout_date' => 'date',
@@ -76,7 +91,8 @@ class OrgInsuranceApplication extends Model
                     // Si cambió a cualquier otra cosa (Lost, Open, Abandon), reseteamos la fecha
                     $model->won_at = null;
                 }
-                
+
+                InsuranceCommission::apply($model);
             }
         });
     }
@@ -93,6 +109,17 @@ class OrgInsuranceApplication extends Model
             ->dontSubmitEmptyLogs() // Evita guardar logs basura si alguien le da a "Guardar" sin modificar nada
             ->useLogName('insurance_application'); // Etiqueta para filtrar fácilmente en la base de datos
     }
+    public function isFromMarketplace(): bool
+    {
+        return $this->source === self::SOURCE_MARKETPLACE;
+    }
+
+    /** Ya tiene una comisión ganada, pagada o por pagar. */
+    public function hasCommission(): bool
+    {
+        return in_array($this->commission_status, ['pending', 'paid'], true);
+    }
+
     /**
      * Relación con la compañía (Tenant).
      */
