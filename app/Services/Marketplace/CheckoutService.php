@@ -20,11 +20,11 @@ class CheckoutService
     public function __construct(private readonly StripeCheckout $stripe) {}
 
     /** Devuelve la dirección de la página de pago. */
-    public function start(OrgCompany $company, User $user, string $state, array $serviceUids): string
+    public function start(OrgCompany $company, User $user, string $state, array $serviceUids, ?string $referralCode = null): string
     {
         $services = $this->purchasable($company, $state, $serviceUids);
 
-        return $this->stripe->open($company, $user, $state, $services)->url;
+        return $this->stripe->open($company, $user, $state, $services, $referralCode)->url;
     }
 
     /** @return Collection<int, OrgService> */

@@ -113,7 +113,8 @@ class PartnerService
 
         $partner->update([
             'status' => 'approved',
-            'referral_code' => $this->generateUniqueReferralCode($partner->user),
+            // Conserva el que ya tenía: sus enlaces compartidos deben seguir funcionando.
+            'referral_code' => $partner->referral_code ?: $this->generateUniqueReferralCode($partner->user),
         ]);
 
         return $partner;

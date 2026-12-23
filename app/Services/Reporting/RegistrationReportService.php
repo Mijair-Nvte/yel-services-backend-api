@@ -53,7 +53,9 @@ class RegistrationReportService
         $hasReferralCode = DB::table('org_company_partners')
             ->whereColumn('user_id', 'u.id')
             ->where('org_company_id', $company->id)
-            ->whereNotNull('referral_code');
+            ->whereNotNull('referral_code')
+            // Quien se unió desde la tienda no es un registro de YEL Pro
+            ->whereNull('source');
 
         $belongsToCompany = DB::table('org_company_users')
             ->whereColumn('user_id', 'u.id')

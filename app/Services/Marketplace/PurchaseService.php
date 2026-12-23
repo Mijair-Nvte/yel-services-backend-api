@@ -2,6 +2,7 @@
 
 namespace App\Services\Marketplace;
 
+use App\Enums\SaleOrigin;
 use App\Mail\Marketplace\PurchaseConfirmationMail;
 use App\Mail\Store\InternalSaleNotificationMail;
 use App\Models\OrgCompany;
@@ -9,6 +10,8 @@ use App\Models\OrgCustomer;
 use App\Models\OrgSale;
 use App\Models\OrgService;
 use App\Models\User;
+use App\Services\Marketplace\Referrals\ReferralCommission;
+use App\Services\Marketplace\Referrals\ReferralProgram;
 use App\Services\SalesProcessing\SaleProcessingService;
 use App\Traits\HandlesCustomers;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +33,8 @@ class PurchaseService
     public function __construct(
         private readonly StripeCheckout $stripe,
         private readonly SaleProcessingService $sales,
+        private readonly ReferralProgram $referrals,
+        private readonly ReferralCommission $commission,
     ) {}
 
     /**
@@ -91,7 +96,14 @@ class PurchaseService
             return;
         }
 
-        OrgSale::where('stripe_payment_intent_id', $charge['payment_intent'])->update(['payment_status' => 'refunded']);
+        DB::transaction(function () use ($charge) {
+            $sales = OrgSale::where('stripe_payment_intent_id', $charge['payment_intent'])->lockForUpdate()->get();
+
+            foreach ($sales as $sale) {
+                $sale->update(['payment_status' => 'refunded']);
+                $this->commission->reverse($sale);
+            }
+        });
     }
 
     /** @return Collection<int, OrgSale> Las ventas que quedaron pagadas en esta llamada */
@@ -112,6 +124,8 @@ class PurchaseService
             $paid->each->update(['payment_status' => 'paid', 'paid_at' => now()]);
         }
 
+        $this->commission->earn($company, $paid);
+
         foreach ($paid as $sale) {
             if ($sale->service) {
                 $this->sales->createServiceOrder($sale, $sale->service, $sale->org_customer_id, $company->id);
@@ -126,6 +140,9 @@ class PurchaseService
     {
         $items = $this->stripe->items($session);
         $customer = $this->customerFor($company, $session);
+        $seller = $this->referrals->partnerByCode(
+            $company, $session['metadata']['referral_code'] ?? null, (int) ($session['metadata']['user_id'] ?? 0)
+        );
         $services = OrgService::withTrashed()
             ->where('org_company_id', $company->id)
             ->whereIn('uid', $items->keys())
@@ -139,13 +156,15 @@ class PurchaseService
             'source_type' => 'stripe_ecommerce',
             'source_id' => $session['id'],
             'stripe_payment_intent_id' => $session['payment_intent'] ?? null,
-            'customer_origin' => 'Tienda Ya Estoy Listo',
+            'customer_origin' => SaleOrigin::STORE_NAME,
             'customer_state' => $session['metadata']['customer_state'] ?? null,
             'product_name' => $item['name'],
             'total_amount' => $item['price'],
             'payment_status' => $status,
             'paid_at' => $status === 'paid' ? now() : null,
+            // La comisión se calcula cuando el pago se confirma.
             'commission_status' => 'not_applicable',
+            ...($seller ? ['seller_id' => $seller->user_id, 'referral_code' => $seller->referral_code] : []),
         ]))->values()->all());
     }
 

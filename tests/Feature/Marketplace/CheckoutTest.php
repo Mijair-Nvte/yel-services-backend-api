@@ -21,6 +21,7 @@ use Stripe\Exception\ApiConnectionException;
 
 // Las migraciones del proyecto usan SQL propio de MySQL; aquí solo se crean las tablas del pago.
 beforeEach(function () {
+    config(['activitylog.enabled' => false]);
     $table = function (string $name, Closure $columns) {
         Schema::create($name, function (Blueprint $table) use ($columns) {
             $table->id();

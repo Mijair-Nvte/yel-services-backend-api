@@ -22,4 +22,11 @@ return [
         ],
     ],
 
+    'referrals' => [
+        // Cambiarla al modificar las políticas: queda guardada la que aceptó cada persona.
+        'terms_version' => '2026-12',
+        // Día del mes en que se pagan las comisiones del mes anterior.
+        'payout_day' => 15,
+    ],
+
 ];

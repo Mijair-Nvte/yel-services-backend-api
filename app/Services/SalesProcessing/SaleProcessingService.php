@@ -12,6 +12,7 @@ use App\Models\OrgSale;
 use App\Models\OrgService;
 use App\Models\OrgServiceOrder;
 use App\Models\User;
+use App\Services\Marketplace\Referrals\ReferralCommission;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -117,6 +118,7 @@ class SaleProcessingService
                     'referral_code' => $referralCode,
                     'commission_amount' => $commissionAmount,
                     'commission_status' => $sellerId ? 'pending' : 'not_applicable',
+                    'seller_payout_date' => $sellerId && $stripePaymentStatus === 'paid' ? ReferralCommission::payoutDate(now()) : null,
                 ]);
 
                 // D. Creación de la Orden de Trabajo

@@ -12,6 +12,7 @@ use Laravel\Sanctum\Sanctum;
 
 // Las migraciones del proyecto usan SQL propio de MySQL; aquí solo se crean las tablas necesarias.
 beforeEach(function () {
+    config(['activitylog.enabled' => false]);
     $table = function (string $name, array $strings, array $ids = [], ?Closure $extra = null) {
         Schema::create($name, function (Blueprint $t) use ($strings, $ids, $extra) {
             $t->id();

@@ -20,7 +20,7 @@ class StripeCheckout
     private const ITEM_PREFIX = 'item_';
 
     /** @param  Collection<int, OrgService>  $services */
-    public function open(OrgCompany $company, User $user, string $state, Collection $services): Session
+    public function open(OrgCompany $company, User $user, string $state, Collection $services, ?string $referralCode = null): Session
     {
         $storeUrl = rtrim(config('app.marketplace_url'), '/');
 
@@ -38,7 +38,7 @@ class StripeCheckout
                     'product_data' => ['name' => $service->name],
                 ],
             ])->values()->all(),
-            'metadata' => $this->metadata($company, $user, $state, $services),
+            'metadata' => $this->metadata($company, $user, $state, $services, $referralCode),
             'success_url' => "{$storeUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}",
             'cancel_url' => "{$storeUrl}/cart?checkout=cancelled",
         ]);
@@ -53,13 +53,14 @@ class StripeCheckout
      * Lo que se necesita para registrar la venta cuando Stripe confirme el pago.
      * Guarda el nombre y el precio del momento, por si cambian mientras la persona paga.
      */
-    public function metadata(OrgCompany $company, User $user, string $state, Collection $services): array
+    public function metadata(OrgCompany $company, User $user, string $state, Collection $services, ?string $referralCode = null): array
     {
         return [
             'type' => self::PURCHASE_TYPE,
             'company_uid' => $company->uid,
             'user_id' => $user->id,
             'customer_state' => $state,
+            ...($referralCode ? ['referral_code' => $referralCode] : []),
             ...$services->mapWithKeys(fn (OrgService $service) => [
                 self::ITEM_PREFIX.$service->uid => "{$service->price}|{$service->name}",
             ]),

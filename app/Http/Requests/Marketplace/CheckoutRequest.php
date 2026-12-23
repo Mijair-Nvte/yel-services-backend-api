@@ -21,6 +21,8 @@ class CheckoutRequest extends FormRequest
             'state' => ['required', 'string', Rule::in(self::US_STATES)],
             'service_uids' => ['required', 'array', 'max:'.self::MAX_SERVICES],
             'service_uids.*' => ['required', 'string', 'distinct'],
+            // Uno que no existe se ignora al registrar la venta: nunca impide comprar.
+            'referral_code' => ['nullable', 'string', 'max:50'],
         ];
     }
 }

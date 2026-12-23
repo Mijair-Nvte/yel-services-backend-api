@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Marketplace\CheckoutController;
 use App\Http\Controllers\Api\Marketplace\Insurance\InsuranceController;
 use App\Http\Controllers\Api\Marketplace\OrderController;
 use App\Http\Controllers\Api\Marketplace\ProfileController;
+use App\Http\Controllers\Api\Marketplace\Referrals\ReferralController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,5 +32,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'store')->middleware('throttle:10,1,marketplace-insurance');
         Route::get('/{applicationUid}', 'show');
+    });
+
+    // Gana refiriendo
+    Route::prefix('referrals')->controller(ReferralController::class)->group(function () {
+        Route::get('/', 'show');
+        Route::post('/join', 'join')->middleware('throttle:10,1,marketplace-referrals');
+        Route::get('/summary', 'summary');
+        Route::get('/sales', 'sales');
     });
 });

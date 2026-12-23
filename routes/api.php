@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Auth\ResetPasswordController;
 use App\Http\Controllers\Api\Auth\VerifyOtpController;
 use App\Http\Controllers\Api\Auth\VerifyResetCodeController;
 use App\Http\Controllers\Api\ChatbotController;
+use App\Http\Controllers\Api\CommissionController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
@@ -260,18 +261,33 @@ Route::prefix('v1')->group(function () {
                 Route::delete('/users/{id}', [OrgCompanyUserController::class, 'destroy']);
             });
 
-            // 💰 VENTAS / SALES
-            Route::group([], function () {
-                // Ver Ventas
-                Route::get('/sales', [SalesController::class, 'index'])->middleware('can:view_sales');
-
-                // Gestionar Ventas
+            // 💰 VENTAS: todas, con o sin vendedor
+            Route::prefix('sales')->controller(SalesController::class)->group(function () {
+                Route::middleware('can:view_sales')->group(function () {
+                    Route::get('/', 'index');
+                    Route::get('/summary', 'summary');
+                    Route::get('/options', 'options');
+                });
                 Route::middleware('can:manage_sales')->group(function () {
-                    Route::put('/sales/{saleId}/commission', [SalesController::class, 'updateCommission']);
-                    Route::post('/sales/export-pdf', [SalesController::class, 'exportPdf']);
-                    Route::post('/sales/export-excel', [SalesController::class, 'exportExcel']);
-                    Route::put('/sales/{saleId}', [SalesController::class, 'update']);
-                    Route::delete('/sales/{saleId}', [SalesController::class, 'destroy']);
+                    Route::get('/export', 'export');
+                    Route::get('/{saleId}/commission-preview', 'commissionPreview')->whereNumber('saleId');
+                    Route::put('/{saleId}', 'update')->whereNumber('saleId');
+                    Route::delete('/{saleId}', 'destroy')->whereNumber('saleId');
+                });
+            });
+
+            // 🤝 COMISIONES: las mismas ventas, vistas como pagos a vendedores
+            Route::prefix('commissions')->controller(CommissionController::class)->group(function () {
+                Route::middleware('can:view_sales')->group(function () {
+                    Route::get('/', 'index');
+                    Route::get('/summary', 'summary');
+                    Route::get('/top-sellers', 'topSellers');
+                });
+                Route::middleware('can:manage_sales')->group(function () {
+                    Route::get('/export', 'export');
+                    Route::post('/pay', 'pay');
+                    Route::post('/schedule', 'schedule');
+                    Route::patch('/{saleId}', 'update')->whereNumber('saleId');
                 });
             });
 
@@ -552,16 +568,22 @@ Route::prefix('v1')->group(function () {
             // ==========================================
             // 🤝 ADMINISTRACIÓN DE PARTNERS (Admin Module)
             // ==========================================
-            Route::group([], function () {
-                // Listar todas las solicitudes (puedes filtrar por ?status=pending)
-                Route::get('/partners', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'index']);
+            Route::prefix('partners')->group(function () {
+                // Filtros: ?type=internal|external, ?status=, ?search=, ?page=
+                Route::get('/', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'index'])->middleware('can:view_sales');
 
-                Route::post('/partners/internal', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'storeInternal']);                // Ver detalle de una solicitud específica
-                Route::get('/partners/{partnerId}', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'show']);
+                Route::middleware('can:manage_sales')->group(function () {
+                    Route::get('/candidates', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'candidates']);
+                    Route::post('/internal', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'storeInternal']);
 
-                // Aprobar o rechazar
-                Route::post('/partners/{partnerId}/approve', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'approve']);
-                Route::post('/partners/{partnerId}/reject', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'reject']);
+                    Route::whereNumber('partnerId')->group(function () {
+                        // El detalle incluye datos fiscales.
+                        Route::get('/{partnerId}', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'show']);
+                        Route::patch('/{partnerId}', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'update']);
+                        Route::post('/{partnerId}/approve', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'approve']);
+                        Route::post('/{partnerId}/reject', [\App\Http\Controllers\Api\OrgPartnerAdminController::class, 'reject']);
+                    });
+                });
             });
 
             // 🤝 PARTNERS (Opt-in Program) - NUEVA RUTA

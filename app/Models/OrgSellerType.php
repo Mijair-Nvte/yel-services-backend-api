@@ -12,6 +12,12 @@ class OrgSellerType extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /** Con sueldo. Solo se asigna desde el dashboard. */
+    public const INTERNAL = 'internal';
+
+    /** Se une por su cuenta. */
+    public const EXTERNAL = 'external';
+
     protected $table = 'org_seller_types';
 
     protected $fillable = [

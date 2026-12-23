@@ -2,14 +2,20 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class OrgSale extends Model
 {
-    use HasFactory,SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes;
+
+    /** El historial guarda cambios y borrados, no cada venta que entra. */
+    protected static array $recordEvents = ['updated', 'deleted'];
 
     protected $fillable = [
         'uid',
@@ -28,9 +34,12 @@ class OrgSale extends Model
         'paid_at',
         'seller_id',
        'referral_code',
+        'commission_percentage',
         'commission_amount',
         'commission_status',
+        'commission_is_manual',
         'seller_payout_date',
+        'commission_paid_at',
         'processor_id',
         'processor_commission_amount',
         'processor_commission_status',
@@ -40,8 +49,11 @@ class OrgSale extends Model
     protected $casts = [
         'paid_at' => 'datetime',
         'seller_payout_date' => 'date',
+        'commission_paid_at' => 'date',
+        'commission_is_manual' => 'boolean',
         'processor_payout_date' => 'date',
         'total_amount' => 'decimal:2',
+        'commission_percentage' => 'decimal:2',
         'commission_amount' => 'decimal:2',
         'processor_commission_amount' => 'decimal:2',
     ];
@@ -88,6 +100,25 @@ class OrgSale extends Model
     public function serviceOrder()
     {
         return $this->hasOne(OrgServiceOrder::class, 'org_sale_id');
+    }
+
+    /** Día en que se cobró. YEL Pro no guarda `paid_at`: registra la venta al cobrarla. */
+    public function soldAt(): CarbonInterface
+    {
+        return $this->paid_at ?? $this->created_at;
+    }
+
+    /** Quién cambió el monto, el vendedor o la comisión, y cuándo. */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'product_name', 'total_amount', 'payment_status', 'seller_id', 'commission_percentage',
+                'commission_amount', 'commission_status', 'seller_payout_date', 'commission_paid_at',
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('sale');
     }
     
 }

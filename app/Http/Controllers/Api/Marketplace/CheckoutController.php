@@ -25,6 +25,7 @@ class CheckoutController extends Controller
                 $request->user(),
                 $request->validated('state'),
                 $request->validated('service_uids'),
+                $request->validated('referral_code'),
             );
         } catch (ApiErrorException $e) {
             report($e);
