@@ -141,6 +141,8 @@ return [
 
     'events_frontend_url' => env('EVENTS_FRONTEND_URL', 'https://eventos.yaestoylisto.com'),
 
+    'dashboard_url' => env('DASHBOARD_URL', 'https://www.yel.services'),
+
     'marketplace_url' => env('MARKETPLACE_URL', 'http://localhost:3000'),
 
     'courses_url' => env('COURSES_URL', 'https://app.yaestoylisto.com'),

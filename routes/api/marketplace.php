@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Marketplace\Allies\AllyController;
 use App\Http\Controllers\Api\Marketplace\CatalogController;
 use App\Http\Controllers\Api\Marketplace\CheckoutController;
 use App\Http\Controllers\Api\Marketplace\Insurance\InsuranceController;
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/categories', [CatalogController::class, 'categories']);
 Route::get('/services', [CatalogController::class, 'services']);
 Route::get('/services/best-sellers', [CatalogController::class, 'bestSellers']);
+
+// Servicios de aliados. El límite es amplio porque todas las solicitudes llegan desde el servidor de la tienda.
+Route::get('/allies', [AllyController::class, 'index']);
+Route::post('/allies/{allyUid}/requests', [AllyController::class, 'store'])->middleware('throttle:30,1,marketplace-allies');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1');

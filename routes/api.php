@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\Allies\AllyController;
+use App\Http\Controllers\Api\Allies\AllyRequestController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Auth\LoginController as AuthLoginController;
@@ -289,6 +291,20 @@ Route::prefix('v1')->group(function () {
                     Route::post('/schedule', 'schedule');
                     Route::patch('/{saleId}', 'update')->whereNumber('saleId');
                 });
+            });
+
+            // 🤝 ALIADOS: empresas externas que se ofrecen en la tienda y sus solicitudes
+            Route::middleware('can:view_allies')->group(function () {
+                Route::get('/allies', [AllyController::class, 'index']);
+                Route::get('/ally-requests', [AllyRequestController::class, 'index']);
+            });
+            Route::middleware('can:manage_allies')->group(function () {
+                Route::get('/allies/recipients', [AllyController::class, 'recipients']);
+                Route::post('/allies', [AllyController::class, 'store']);
+                Route::put('/allies/{allyUid}', [AllyController::class, 'update']);
+                Route::post('/allies/{allyUid}/logo', [AllyController::class, 'updateLogo']);
+                Route::delete('/allies/{allyUid}/logo', [AllyController::class, 'destroyLogo']);
+                Route::patch('/ally-requests/{requestUid}', [AllyRequestController::class, 'update']);
             });
 
             // 🔗 Payment Links GHL (Dentro de Route::prefix('org-companies/{uid}'))
