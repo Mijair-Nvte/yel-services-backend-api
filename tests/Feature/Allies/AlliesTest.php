@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 
 // Las migraciones del proyecto usan SQL propio de MySQL; aquí solo se crean las tablas necesarias.
 beforeEach(function () {
@@ -295,4 +296,22 @@ it('cambia y quita el logo', function () {
 
     $this->deleteJson("{$this->admin}/allies/{$ally->uid}/logo")->assertOk()->assertJsonPath('data.logo_url', null);
     expect(Storage::disk(OrgAlly::LOGO_DISK)->allFiles())->toBe([]);
+});
+
+it('da acceso a los administradores y no a los miembros', function () {
+    [$admin, $member] = [Role::create(['name' => 'admin', 'guard_name' => 'web']), Role::create(['name' => 'member', 'guard_name' => 'web'])];
+    DB::table('roles')->update(['org_company_id' => null]); // En producción los roles son globales.
+    $migration = require database_path('migrations/2026_12_24_100000_grant_ally_permissions_to_admin_role.php');
+    $migration->up();
+    $migration->up();
+
+    setPermissionsTeamId($this->company->id);
+    DB::table('model_has_roles')->insert(['role_id' => $admin->id, 'model_type' => User::class, 'model_id' => $this->member->id, 'org_company_id' => $this->company->id]);
+    Sanctum::actingAs($this->member->fresh());
+    $this->getJson("{$this->admin}/ally-requests")->assertOk();
+    $this->postJson("{$this->admin}/allies", ($this->form)())->assertCreated();
+
+    expect($member->fresh()->permissions)->toBeEmpty();
+    $migration->down();
+    expect($admin->fresh()->permissions)->toBeEmpty();
 });

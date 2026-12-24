@@ -977,6 +977,10 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+    // 👥 Comunidad: grupos visibles sin cuenta (Academy web)
+    Route::get('/public/org-companies/{companyUid}/community/groups', \App\Http\Controllers\Api\Community\PublicGroupController::class)
+        ->middleware('throttle:60,1,community-public');
+
     // ========================================================================
     // 🎫 TICKETING Y EVENTOS (YEL Tickets Web)
     // ========================================================================
