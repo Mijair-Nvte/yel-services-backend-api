@@ -7,16 +7,18 @@ use App\Mail\VerifyRegistrationOtpMail;
 use App\Models\OrgCompany;
 use App\Models\OrgCustomer;
 use App\Models\User;
+use App\Services\Auth\ConsentRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class RegisterController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, ConsentRecorder $consents)
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -24,6 +26,18 @@ class RegisterController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'source' => ['required', 'in:dashboard,yel_mobile,yel_pro,yel_investor,yel_courses,marketplace'],
             'company_uid' => ['nullable', 'string', 'required_if:source,yel_mobile,yel_courses,marketplace'],
+
+            // Consentimientos (config/consents.php). YEL Academy los envía siempre; son opcionales
+            // para no romper el registro de apps y webs que todavía no los mandan (ej. Créalo).
+            'consent_version' => ['nullable', 'string', Rule::in(ConsentRecorder::versions())],
+            'accept_terms' => ['exclude_without:consent_version', 'accepted'],
+            'sms_consent' => ['nullable', 'boolean'],
+            // Opcional: el permiso de SMS se da sin número; el teléfono se toma después
+            // (por ejemplo, al registrarse a un evento).
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9\s\-().]{7,20}$/'],
+        ], [
+            'accept_terms.accepted' => 'Debes ser mayor de 18 años y aceptar los Términos y la Política de privacidad.',
+            'phone.regex' => 'Ingresa un número de teléfono válido.',
         ]);
 
         DB::beginTransaction();
@@ -42,10 +56,15 @@ class RegisterController extends Controller
             $firstName = $nameParts[0];
             $lastName = count($nameParts) > 1 ? implode(' ', array_slice($nameParts, 1)) : null;
 
-            $user->profile()->update([
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-            ]);
+            $phone = $request->filled('consent_version') ? $request->input('phone') : null;
+
+            $profile = ['first_name' => $firstName, 'last_name' => $lastName];
+            if ($phone) {
+                $profile['phone'] = $phone;
+            }
+            $user->profile()->update($profile);
+
+            $companyId = null;
 
             switch ($request->source) {
                 case 'yel_mobile':
@@ -53,12 +72,17 @@ class RegisterController extends Controller
                 case 'marketplace':
                     // Alumnos / clientes: solo ficha en el CRM.
                     // Sin org_company_users ni roles: su acceso lo definen sus inscripciones.
-                    $this->linkCustomerToCompany($user, $firstName, $lastName, $request->company_uid);
+                    $companyId = $this->linkCustomerToCompany($user, $firstName, $lastName, $request->company_uid, $phone);
                     break;
                 case 'dashboard':
                 case 'yel_pro':
                 case 'yel_investor':
                     break;
+            }
+
+            // Términos, SMS y aviso de correo, con el texto exacto que vio la persona
+            if ($request->filled('consent_version')) {
+                $consents->recordRegistration($user, $request, $companyId);
             }
 
             // Generamos el OTP de 6 dígitos
@@ -91,7 +115,7 @@ class RegisterController extends Controller
      * Los alumnos de la app y la web de cursos NO se agregan a org_company_users
      * ni reciben roles de Spatie.
      */
-    private function linkCustomerToCompany(User $user, string $firstName, ?string $lastName, string $companyUid): void
+    private function linkCustomerToCompany(User $user, string $firstName, ?string $lastName, string $companyUid, ?string $phone = null): int
     {
         $company = OrgCompany::where('uid', $companyUid)->firstOrFail();
 
@@ -109,9 +133,10 @@ class RegisterController extends Controller
                 'user_id' => $customer->user_id ?? $user->id,
                 'first_name' => $customer->first_name ?: $firstName,
                 'last_name' => $customer->last_name ?: $lastName,
+                'phone' => $customer->phone ?: $phone,
             ]);
 
-            return;
+            return $company->id;
         }
 
         // El modelo OrgCustomer genera el uid automáticamente
@@ -121,6 +146,9 @@ class RegisterController extends Controller
             'email' => $user->email,
             'first_name' => $firstName,
             'last_name' => $lastName,
+            'phone' => $phone,
         ]);
+
+        return $company->id;
     }
 }

@@ -29,7 +29,7 @@ class TaxAllySeeder extends Seeder
         $ally = self::ALLY;
         $allies->save($company, new OrgAlly, [
             'name' => $ally,
-            'topic' => 'Impuestos',
+            'topic' => 'Taxes',
             'summary' => 'Prepara tus impuestos personales o de tu negocio, o renueva tu ITIN, con atención en español.',
             'keywords' => 'tax, taxes, impuesto, impuestos, declaración, declarar, reportar, IRS, ITIN',
             'notification_emails' => [],
@@ -50,8 +50,8 @@ class TaxAllySeeder extends Seeder
             'is_active' => true,
             'recipient_ids' => [],
             'services' => [
-                ['name' => 'Impuestos personales', 'description' => 'Tu declaración anual como persona o familia.', 'is_active' => true],
-                ['name' => 'Impuestos de empresas', 'description' => 'La declaración anual de tu LLC, corporación o sociedad.', 'is_active' => true],
+                ['name' => 'Taxes personales', 'description' => 'Tu declaración anual como persona o familia.', 'is_active' => true],
+                ['name' => 'Taxes de empresas', 'description' => 'La declaración anual de tu LLC, corporación o sociedad.', 'is_active' => true],
                 ['name' => 'Renovación de ITIN', 'description' => 'Para seguir declarando si no tienes Seguro Social.', 'is_active' => true],
             ],
         ]);

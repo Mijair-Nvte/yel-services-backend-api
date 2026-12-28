@@ -56,6 +56,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(UserProfile::class);
     }
 
+    /** Historial de consentimientos (términos, SMS, correo) */
+    public function consents()
+    {
+        return $this->hasMany(UserConsent::class);
+    }
+
     // enc uanto se crea el user se crea automaticamente el user profile
     protected static function booted()
     {
