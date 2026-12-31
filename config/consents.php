@@ -40,9 +40,13 @@ return [
     | hasta que la web y la tienda también muestren el aviso.
     */
     'ai_assistant' => [
-        'current' => 'ai-assistant-2026-12',
+        'current' => 'ai-assistant-2026-12-v2',
         'enforce' => env('AI_CONSENT_ENFORCE', false),
         'versions' => [
+            'ai-assistant-2026-12-v2' => [
+                'text' => 'YEL Team AI es nuestro asistente con inteligencia artificial. Para orientarte, nuestros sistemas y herramientas de IA usarán tu nombre y la información que compartas en el chat. ¿Aceptas?',
+            ],
+            // Texto anterior: se deja para quien ya lo aceptó y para el build 4
             'ai-assistant-2026-12' => [
                 'text' => 'YEL Team AI usa inteligencia artificial de OpenAI. Para responderte, le enviaremos tu primer nombre y lo que escribas. No compartas tu score, ingresos ni documentos financieros. ¿Aceptas?',
             ],

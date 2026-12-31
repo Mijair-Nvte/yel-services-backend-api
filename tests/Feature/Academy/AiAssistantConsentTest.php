@@ -62,7 +62,7 @@ it('guarda el acepto una sola vez con la copia del texto', function () {
     $consents = UserConsent::where('type', UserConsent::TYPE_AI_ASSISTANT)->get();
     expect($consents)->toHaveCount(1)
         ->and($consents[0]->method)->toBe(UserConsent::METHOD_BUTTON)
-        ->and($consents[0]->text)->toContain('OpenAI')
+        ->and($consents[0]->text)->toContain('herramientas de IA')
         ->and($consents[0]->org_company_id)->toBe($this->company->id);
 
     $this->actingAs($this->user)->getJson("{$this->base}/consent")->assertJson(['accepted' => true]);
