@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Allies\AllyController;
 use App\Http\Controllers\Api\Allies\AllyRequestController;
-use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Auth\LoginController as AuthLoginController;
 use App\Http\Controllers\Api\Auth\LogoutController as AuthLogoutController;
@@ -12,8 +12,8 @@ use App\Http\Controllers\Api\Auth\ResetPasswordController;
 use App\Http\Controllers\Api\Auth\VerifyOtpController;
 use App\Http\Controllers\Api\Auth\VerifyResetCodeController;
 use App\Http\Controllers\Api\ChatbotController;
-use App\Http\Controllers\Api\CommissionController;
 use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\CommissionController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\Events\EventCatalogController;
@@ -218,9 +218,14 @@ Route::prefix('v1')->group(function () {
                     Route::get('/groups/{groupUid}/posts', [\App\Http\Controllers\Api\Community\Admin\AdminPostController::class, 'index']);
                     Route::get('/posts/{postUid}/comments', [\App\Http\Controllers\Api\Community\Admin\AdminPostController::class, 'comments']);
                     Route::get('/groups/{groupUid}/reports', [\App\Http\Controllers\Api\Community\Admin\AdminReportController::class, 'index']);
+                    Route::get('/banned-words', [\App\Http\Controllers\Api\Community\Admin\AdminBannedWordController::class, 'index']);
                 });
 
                 Route::middleware('can:manage_community')->group(function () {
+                    // Filtro de palabras ofensivas
+                    Route::post('/banned-words', [\App\Http\Controllers\Api\Community\Admin\AdminBannedWordController::class, 'store']);
+                    Route::delete('/banned-words/{wordId}', [\App\Http\Controllers\Api\Community\Admin\AdminBannedWordController::class, 'destroy'])->whereNumber('wordId');
+
                     Route::controller(\App\Http\Controllers\Api\Community\Admin\AdminGroupController::class)->group(function () {
                         Route::post('/groups', 'store');
                         Route::put('/groups/{groupUid}', 'update');
@@ -769,6 +774,12 @@ Route::prefix('v1')->group(function () {
             //  Chatbot de la app (máx. 6 mensajes por minuto; el límite diario vive en el controlador)
             Route::post('/chatbot/ask', [\App\Http\Controllers\Api\Academy\AcademyChatbotController::class, 'ask'])
                 ->middleware('throttle:6,1');
+            //  Permiso del aviso de IA (se pide una vez) y reporte de respuestas
+            Route::get('/chatbot/consent', [\App\Http\Controllers\Api\Academy\AcademyChatbotController::class, 'consent']);
+            Route::post('/chatbot/consent', [\App\Http\Controllers\Api\Academy\AcademyChatbotController::class, 'acceptConsent'])
+                ->middleware('throttle:10,1');
+            Route::post('/chatbot/report', [\App\Http\Controllers\Api\Academy\AcademyChatbotController::class, 'report'])
+                ->middleware('throttle:10,1');
 
             // 🧾 Sincroniza compras de RevenueCat (después de pagar y en "Restaurar compras")
             Route::post('/purchases/sync', [\App\Http\Controllers\Api\Academy\PurchaseSyncController::class, 'sync'])

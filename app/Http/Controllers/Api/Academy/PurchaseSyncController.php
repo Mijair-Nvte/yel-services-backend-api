@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Academy;
 use App\Http\Controllers\Controller;
 use App\Models\OrgCompany;
 use App\Models\OrgCourse;
-use App\Models\OrgCourseEnrollment;
 use App\Services\Academy\CourseEnrollmentService;
 use App\Services\Academy\RevenueCatService;
 use Illuminate\Http\JsonResponse;
@@ -55,14 +54,8 @@ class PurchaseSyncController extends Controller
         $newEnrollments = 0;
 
         foreach ($courses as $course) {
-            $alreadyActive = OrgCourseEnrollment::where('user_id', $user->id)
-                ->where('org_course_id', $course->id)
-                ->where('status', 'active')
-                ->exists();
-
-            $enrollmentService->enrollUser($user->id, $course->id, $company->id, 'revenuecat');
-
-            if (! $alreadyActive) {
+            // Solo los cursos nuevos mandan correo; "Restaurar compras" no lo repite
+            if ($enrollmentService->enrollAndNotify($user, $course, $company, 'revenuecat', true)) {
                 $newEnrollments++;
             }
         }

@@ -7,9 +7,9 @@ use App\Mail\WelcomeAffiliateMail;
 use App\Models\OrgCompany;
 use App\Models\User;
 use App\Services\Auth\OtpGuard;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
+use App\Support\SafeMail;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Http\Request;
 
 class VerifyRegistrationController extends Controller
 {
@@ -19,7 +19,7 @@ class VerifyRegistrationController extends Controller
             'user_id' => ['required', 'exists:users,id'],
             'otp' => ['required', 'string', 'size:6'],
             // 💡 Lo hacemos 'nullable' para que sea universal
-            'workspace_uid' => ['nullable', 'exists:org_companies,uid'], 
+            'workspace_uid' => ['nullable', 'exists:org_companies,uid'],
         ]);
 
         $user = User::findOrFail($request->user_id);
@@ -33,7 +33,7 @@ class VerifyRegistrationController extends Controller
 
         // 🔒 1. El modo 100% oficial de Laravel
         if ($user->markEmailAsVerified()) {
-            event(new Verified($user)); 
+            event(new Verified($user));
         }
 
         // 3. Generar el Token de sesión final (¡Auto-login!)
@@ -43,7 +43,7 @@ class VerifyRegistrationController extends Controller
         if ($request->filled('workspace_uid')) {
             // Caso Yel Pro / Partners (Traen workspace_uid)
             $company = OrgCompany::where('uid', $request->workspace_uid)->first();
-            Mail::to($user->email)->send(new WelcomeAffiliateMail($user, $company));
+            SafeMail::send($user->email, new WelcomeAffiliateMail($user, $company), ['user_id' => $user->id]);
         } else {
             // Caso App Móvil / Dashboard (Podrías poner un correo de bienvenida genérico aquí luego)
         }

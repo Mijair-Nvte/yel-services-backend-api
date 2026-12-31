@@ -16,7 +16,8 @@
       <tr><td style="background:#0E1B29;padding:22px 36px">
         <table width="100%" cellpadding="0" cellspacing="0"><tr>
           <td>
-            <img src="{{ url('assets/img/Yel Pro_logo_cream.png') }}" alt="YEL PRO" width="120" style="display:block; max-width: 120px; height: auto;">
+            {{-- Logo incrustado en el correo (no depende de que el servidor lo tenga publicado) --}}
+            <img src="{{ isset($message) ? $message->embed(public_path('assets/img/YEL_Academy_White.png')) : url('assets/img/YEL_Academy_White.png') }}" alt="YEL Academy" width="150" style="display:block; max-width: 150px; height: auto;">
           </td>
           <td align="right">
             <span style="font-size:.68rem;font-weight:600;color:#E83983;letter-spacing:.06em;text-transform:uppercase">🎓 Nueva Inscripción</span>
@@ -26,7 +27,7 @@
 
       <tr><td style="padding:30px 36px 20px">
         <p style="font-size:1.2rem;font-weight:700;color:#0E1B29;line-height:1.25;margin:0 0 10px;letter-spacing:-.01em">¡Felicidades por dar el siguiente paso!</p>
-        <p style="font-size:.88rem;color:#5A5465;line-height:1.8;margin:0;font-weight:400">Hola <strong style="color:#0E1B29;font-weight:600">{{ $user->name }}</strong>, te has inscrito exitosamente de forma gratuita a nuestro curso.</p>
+        <p style="font-size:.88rem;color:#5A5465;line-height:1.8;margin:0;font-weight:400">Hola <strong style="color:#0E1B29;font-weight:600">{{ $user->name }}</strong>, @if ($paid) tu pago se realizó con éxito y ya tienes acceso a nuestro curso. @else te has inscrito exitosamente de forma gratuita a nuestro curso. @endif</p>
       </td></tr>
 
       <tr><td style="padding:0 36px 24px">
@@ -43,13 +44,13 @@
               <tr><td style="padding:6px 0;border-bottom:1px solid #EAE4DB">
                 <table width="100%"><tr>
                   <td style="font-size:.8rem;color:#9B93A3;width:35%;font-weight:400">Modalidad</td>
-                  <td style="font-size:.8rem;color:#0E1B29;font-weight:500">Acceso Gratuito</td>
+                  <td style="font-size:.8rem;color:#0E1B29;font-weight:500">{{ $paid ? 'Curso de pago' : 'Acceso Gratuito' }}</td>
                 </tr></table>
               </td></tr>
               <tr><td style="padding:6px 0">
                 <table width="100%"><tr>
                   <td style="font-size:.8rem;color:#9B93A3;width:35%;font-weight:400">Fecha de Alta</td>
-                  <td style="font-size:.8rem;color:#0E1B29;font-weight:500">{{ now()->format('d M, Y') }}</td>
+                  <td style="font-size:.8rem;color:#0E1B29;font-weight:500">{{ now()->locale('es')->translatedFormat('d M, Y') }}</td>
                 </tr></table>
               </td></tr>
             </table>

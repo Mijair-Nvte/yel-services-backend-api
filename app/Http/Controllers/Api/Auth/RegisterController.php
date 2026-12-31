@@ -8,11 +8,11 @@ use App\Models\OrgCompany;
 use App\Models\OrgCustomer;
 use App\Models\User;
 use App\Services\Auth\ConsentRecorder;
+use App\Support\SafeMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -88,9 +88,11 @@ class RegisterController extends Controller
             // Generamos el OTP de 6 dígitos
             $otp = sprintf('%06d', random_int(1, 999999));
             Cache::put('register_otp_'.$user->id, $otp, now()->addMinutes(15));
-            Mail::to($user->email)->send(new VerifyRegistrationOtpMail($otp, $user->name));
 
             DB::commit();
+
+            // Después de guardar: si el correo falla, la cuenta queda creada y puede pedir otro código
+            SafeMail::send($user->email, new VerifyRegistrationOtpMail($otp, $user->name), ['user_id' => $user->id]);
 
             return response()->json([
                 'message' => 'Cuenta creada. Por favor verifica tu correo.',

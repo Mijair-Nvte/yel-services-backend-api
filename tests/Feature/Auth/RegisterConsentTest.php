@@ -124,3 +124,11 @@ it('sigue registrando sin consentimientos a quien todavía no los envía (ej. Cr
 
     expect(UserConsent::count())->toBe(0);
 });
+
+it('crea la cuenta aunque falle el correo del código', function () {
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('Proveedor de correo caído'));
+
+    registerStudent()->assertCreated();
+
+    expect(User::where('email', 'ana@example.test')->exists())->toBeTrue();
+});

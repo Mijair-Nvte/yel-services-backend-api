@@ -18,7 +18,12 @@ class UserConsent extends Model
 
     public const TYPE_MARKETING_EMAIL = 'marketing_email';
 
+    public const TYPE_AI_ASSISTANT = 'ai_assistant';
+
     public const METHOD_CHECKBOX = 'checkbox';
+
+    /** Botón "Acepto" de un aviso (ej. el del asistente con IA) */
+    public const METHOD_BUTTON = 'button';
 
     public const METHOD_NOTICE = 'notice';
 

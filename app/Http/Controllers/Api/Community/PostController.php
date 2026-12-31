@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Community;
 
 use App\Models\CommunityPost;
 use App\Models\User;
+use App\Rules\CommunityCleanText;
 use App\Services\Community\CommunityContentService;
 use App\Services\Community\CommunityMediaService;
 use App\Services\Community\CommunityPresenter;
@@ -51,7 +52,7 @@ class PostController extends CommunityController
         abort_unless($member->canPost(), 403, 'No tienes permiso para publicar en este grupo.');
 
         $data = $request->validate([
-            'body' => ['nullable', 'required_without:media', 'string', 'max:5000'],
+            'body' => ['nullable', 'required_without:media', 'string', 'max:5000', new CommunityCleanText($group->org_company_id)],
         ] + CommunityMediaService::attachRules());
 
         $post = $this->content->createPost($group, $request->user(), $data['body'] ?? null, $data['media'] ?? []);

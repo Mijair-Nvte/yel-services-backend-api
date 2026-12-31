@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Community;
 
+use App\Rules\CommunityCleanText;
 use App\Services\Community\CommunityContentService;
 use App\Services\Community\CommunityPresenter;
 use Illuminate\Http\JsonResponse;
@@ -46,7 +47,7 @@ class CommentController extends CommunityController
         abort_unless($member->canComment(), 403, 'No tienes permiso para comentar en este grupo.');
 
         $data = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
+            'body' => ['required', 'string', 'max:2000', new CommunityCleanText($post->group->org_company_id)],
             'parent' => ['nullable', 'string'],
         ]);
 

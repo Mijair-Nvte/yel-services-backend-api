@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Mail\OtpPasswordResetMail;
 use App\Models\User;
 use App\Services\Auth\OtpGuard;
+use App\Support\SafeMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Mail;
 
 class ForgotPasswordController extends Controller
 {
@@ -24,9 +24,9 @@ class ForgotPasswordController extends Controller
 
         // Candado de seguridad: Respondemos con éxito incluso si el correo no existe
         // para evitar ataques de enumeración de usuarios (saber quién está registrado).
-        if (!$user) {
+        if (! $user) {
             return response()->json([
-                'message' => 'Si el correo electrónico coincide con una cuenta, te hemos enviado un código OTP.'
+                'message' => 'Si el correo electrónico coincide con una cuenta, te hemos enviado un código OTP.',
             ]);
         }
 
@@ -35,10 +35,10 @@ class ForgotPasswordController extends Controller
 
         // Lo guardamos en caché por 15 minutos usando el ID del usuario
         // Usamos un prefijo distinto al del login para evitar conflictos
-        Cache::put('password_reset_otp_' . $user->id, $otp, now()->addMinutes(15));
+        Cache::put('password_reset_otp_'.$user->id, $otp, now()->addMinutes(15));
 
         // Enviamos el correo en segundo plano
-        Mail::to($user->email)->send(new OtpPasswordResetMail($otp, $user->name));
+        SafeMail::send($user->email, new OtpPasswordResetMail($otp, $user->name), ['user_id' => $user->id]);
 
         return response()->json([
             'message' => 'Si el correo electrónico coincide con una cuenta, te hemos enviado un código OTP.',

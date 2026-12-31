@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\ValidationException;
+use App\Mail\LoginSuccessfulMail;
 use App\Models\User;
-use App\Mail\LoginSuccessfulMail; 
 use App\Services\Auth\OtpGuard;
+use App\Support\SafeMail;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class VerifyOtpController extends Controller
 {
@@ -33,11 +33,12 @@ class VerifyOtpController extends Controller
 
         // Enviamos el correo de aviso de inicio de sesión exitoso
         // Es buena práctica pasar la IP y el User-Agent para mayor contexto
-        Mail::to($user->email)->send(new LoginSuccessfulMail(
+        // Si este aviso falla, la persona igual entra
+        SafeMail::send($user->email, new LoginSuccessfulMail(
             $user->name,
             $request->ip(),
             $request->header('User-Agent')
-        ));
+        ), ['user_id' => $user->id]);
 
         return response()->json([
             'message' => 'Login exitoso',

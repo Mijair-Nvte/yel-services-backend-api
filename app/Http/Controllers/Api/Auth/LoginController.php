@@ -7,12 +7,11 @@ use App\Mail\OtpLoginMail;
 use App\Models\User;
 use App\Services\Auth\OtpGuard;
 use App\Services\Auth\PasswordGuard;
+use App\Support\SafeMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-
 
 class LoginController extends Controller
 {
@@ -58,7 +57,7 @@ class LoginController extends Controller
             Log::info('Login de cuenta de revisión', ['user_id' => $user->id, 'ip' => $request->ip()]);
         } else {
             // Enviamos el correo con el código OTP de LOGIN
-            Mail::to($user->email)->send(new OtpLoginMail($otp, $user->name));
+            SafeMail::send($user->email, new OtpLoginMail($otp, $user->name), ['user_id' => $user->id]);
         }
 
         return response()->json([

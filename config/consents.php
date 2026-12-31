@@ -32,4 +32,21 @@ return [
 
     ],
 
+    /*
+    | Permiso para usar el asistente con IA (YEL Team AI).
+    | Se pide una sola vez antes del primer mensaje. Si cambia el texto, crea una
+    | versión nueva: quien aceptó la anterior verá el aviso otra vez.
+    | `enforce`: si es true, el backend rechaza el chat sin permiso. Déjalo en false
+    | hasta que la web y la tienda también muestren el aviso.
+    */
+    'ai_assistant' => [
+        'current' => 'ai-assistant-2026-12',
+        'enforce' => env('AI_CONSENT_ENFORCE', false),
+        'versions' => [
+            'ai-assistant-2026-12' => [
+                'text' => 'YEL Team AI usa inteligencia artificial de OpenAI. Para responderte, le enviaremos tu primer nombre y lo que escribas. No compartas tu score, ingresos ni documentos financieros. ¿Aceptas?',
+            ],
+        ],
+    ],
+
 ];
